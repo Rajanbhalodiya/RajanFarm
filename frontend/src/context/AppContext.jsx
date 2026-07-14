@@ -1,13 +1,12 @@
 import { createContext, useEffect, useState } from "react";
-// import { doctors } from "../assets/assets"; delete this line 
 import axios from 'axios'
-import {toast} from 'react-toastify'
+import { toast } from 'react-toastify'
 
 export const AppContext = createContext()
 
 const AppContextProvider = (props) => {
 
-    const currencySymbol = "$"
+    const currencySymbol = "₹"
     const backendUrl = import.meta.env.VITE_BACKEND_URL
     
     const [doctors,setDoctors] = useState([])
@@ -17,9 +16,17 @@ const AppContextProvider = (props) => {
 
     const getDoctorsData = async() => {
         try {
-            const {data} = await axios.get(backendUrl + '/api/doctor/list')
+            const {data} = await axios.get(backendUrl + '/api/mango/list')
             if (data.success) {
-                setDoctors(data.doctors)
+                // Normalize keys for seamless frontend property access
+                const normalized = (data.mangoes || data.doctors).map(item => ({
+                    ...item,
+                    fees: item.price !== undefined ? item.price : item.fees,
+                    speciality: item.category || item.speciality,
+                    degree: item.grade || item.degree,
+                    experience: item.weight || item.experience
+                }))
+                setDoctors(normalized)
             } else {
                 toast.error(data.message)
             }
@@ -31,23 +38,31 @@ const AppContextProvider = (props) => {
 
     const loadUserProfile = async () => {
         try {
-
             const {data} = await axios.get(backendUrl + '/api/user/get-profile',{headers:{token}})
-            if (data.success) {
+            if (data.success && data.userData) {
                 setUserData(data.userData)
             } else {
-                toast.error(data.message)
+                setToken(false)
+                localStorage.removeItem('token')
+                setUserData(false)
+                if (data.message) {
+                    toast.error(data.message)
+                }
             }
-            
         } catch (error) {
             console.log(error)
+            if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+                setToken(false)
+                localStorage.removeItem('token')
+                setUserData(false)
+            }
             toast.error(error.message)
         }
     }
 
     
     const value = {
-        doctors,getDoctorsData,
+        doctors, getDoctorsData,
         currencySymbol,
         token,setToken,
         backendUrl,

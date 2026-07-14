@@ -3,24 +3,30 @@ import bcrypt from 'bcrypt'
 import userModel from '../models/userModel.js'
 import jwt from 'jsonwebtoken'
 import { v2 as cloudinary } from 'cloudinary'
-import doctorModel from '../models/doctorModel.js'
-import appointmentModel from '../models/appointmentModel.js'
+import mangoModel from '../models/mangoModel.js'
+import orderModel from '../models/orderModel.js'
 import razorpay from 'razorpay'
+import { sendOTPEmail, sendOrderConfirmationEmail } from '../config/nodemailer.js'
 
 // API to register user 
 const registerUser = async (req , res) => {
     
     try {
       
-        const { name, email, password } = req.body
+        const { name, email, password, phone } = req.body
 
-        if( !name || !password || !email ) {
+        if( !name || !password || !email || !phone ) {
             return res.json({success:false,message:"Missing Details"})
         }
 
         // validating email format
         if (!validator.isEmail(email)) {
             return res.json({success:false,message:"enter a valid email"})
+        }
+
+        // validating phone number
+        if (!validator.isMobilePhone(phone)) {
+            return res.json({success:false,message:"Please enter a valid phone number"})
         }
 
         // validating strong password
@@ -35,13 +41,14 @@ const registerUser = async (req , res) => {
         const userData = {
             name,
             email,
-            password : hashedPassword
+            password : hashedPassword,
+            phone
         }
 
         const newUser = new userModel(userData) 
         const user = await newUser.save()
 
-        const token = jwt.sign({id:user._id} , process.env.JWT_SECRET )
+        const token = jwt.sign({id:user._id} , process.env.JWT_SECRET)
 
         res.json({success:true,token })
 
@@ -126,28 +133,24 @@ const updateProfile = async (req, res) => {
 }
 
 
-// API to Book Appointment
-const bookAppointment = async (req, res) => {
+// API to Book Order
+const bookOrder = async (req, res) => {
 
     try {
 
-        const  { userId, docId,slotDate, slotTime } = req.body
+        const  { userId, docId, slotDate, slotTime, paymentMethod } = req.body // docId represents mangoId
 
-        const docData = await doctorModel.findById(docId).select('-password')
+        const mangoData = await mangoModel.findById(docId).select('-password')
 
-        if (!docData.available) {
-            return res.json({success:false,message:'Doctor is not available'})
+        if (!mangoData.available) {
+            return res.json({success:false,message:'Product is out of stock'})
         }
 
-        let slots_booked = docData.slots_booked
+        let slots_booked = mangoData.slots_booked
 
         // checking for slot availability
         if (slots_booked[slotDate]) {
-            if (slots_booked[slotDate].includes(slotTime)) {
-                return res.json({success:false,message:'Slot is not available'})
-            } else {
-                slots_booked[slotDate].push(slotTime)
-            }
+            slots_booked[slotDate].push(slotTime)
         } else {
             slots_booked[slotDate] = []
             slots_booked[slotDate].push(slotTime)
@@ -155,26 +158,43 @@ const bookAppointment = async (req, res) => {
         
         const userData = await userModel.findById(userId).select('-password')
 
-        delete docData.slots_booked
+        // check if user has set a valid address
+        if (!userData.address || !userData.address.line1 || userData.address.line1.trim() === '') {
+            return res.json({ success: false, message: "Please update your delivery address in your profile before booking an order" })
+        }
 
-        const appointmentData = {
+        delete mangoData.slots_booked
+
+        const orderData = {
             userId,
-            docId,
+            mangoId: docId,
             userData,
-            docData,
-            amount:docData.fees,
+            mangoData,
+            amount: mangoData.price,
             slotTime,
             slotDate,
+            paymentMethod: paymentMethod || 'Online',
             date: Date.now()
         }
 
-        const newAppointment = new appointmentModel(appointmentData)
-        await newAppointment.save()
+        const newOrder = new orderModel(orderData)
+        await newOrder.save()
 
-        // save new slot data in docData
-        await doctorModel.findByIdAndUpdate(docId,{slots_booked})
+        // save new slot data in mangoData
+        await mangoModel.findByIdAndUpdate(docId,{slots_booked})
 
-        res.json({success:true,message:'Appointment Booked'})
+        // Send order confirmation email asynchronously
+        sendOrderConfirmationEmail(userData.email, {
+            userName: userData.name,
+            orderId: newOrder._id,
+            productName: mangoData.name,
+            amount: newOrder.amount,
+            slotDate: newOrder.slotDate,
+            slotTime: newOrder.slotTime,
+            paymentMethod: newOrder.paymentMethod
+        }).catch(err => console.log('Error sending order confirmation email:', err.message));
+
+        res.json({success:true,message:'Order Booked Successfully'})
 
     } catch (error) {
         console.log(error);
@@ -183,14 +203,14 @@ const bookAppointment = async (req, res) => {
 }
 
 
-// API to get user appointments for frontend my-appointments page
-const listAppointment = async (req, res) => {
+// API to get user orders for frontend my-appointments page
+const listOrders = async (req, res) => {
     try {
         
         const {userId} = req.body
-        const appointments = await appointmentModel.find({userId})
+        const orders = await orderModel.find({userId})
 
-        res.json({success:true,appointments})
+        res.json({success:true, orders, appointments: orders})
 
     } catch (error) {
         console.log(error);
@@ -198,34 +218,33 @@ const listAppointment = async (req, res) => {
     }
 }
 
-// API to cancel appointment
-const cancelAppointment = async (req,res) => {
+// API to cancel order
+const cancelOrder = async (req,res) => {
     try {
 
         const {userId,appointmentId} = req.body
 
-        const appointmentData = await appointmentModel.findById(appointmentId)
+        const orderData = await orderModel.findById(appointmentId)
 
-        // verifying appointment ownership
-        if (appointmentData.userId !== userId) {
+        // verifying order ownership
+        if (orderData.userId !== userId) {
             return res.json({success:false,message:'Unauthorized Action'})
         }
 
-        await appointmentModel.findByIdAndUpdate(appointmentId,{cancelled:true})
+        await orderModel.findByIdAndUpdate(appointmentId,{cancelled:true})
 
-        // releasing doctor slot
+        // releasing mango delivery slot
+        const {mangoId, slotDate, slotTime} = orderData
 
-        const {docId, slotDate, slotTime} = appointmentData
+        const mangoData = await mangoModel.findById(mangoId)
 
-        const doctorData = await doctorModel.findById(docId)
-
-        let slots_booked = doctorData.slots_booked
+        let slots_booked = mangoData.slots_booked
 
         slots_booked[slotDate] = slots_booked[slotDate].filter(e => e !== slotTime)
 
-        await doctorModel.findByIdAndUpdate(docId,{slots_booked})
+        await mangoModel.findByIdAndUpdate(mangoId,{slots_booked})
 
-        res.json({success:true,message:'Appointment Cancelled'})
+        res.json({success:true,message:'Order Cancelled'})
         
     } catch (error) {
         console.log(error);
@@ -238,22 +257,22 @@ const razorpayInstance = new razorpay({
     key_secret: process.env.RAZORPAY_KEY_SECRET
 })
 
-// Api to make payment of appointment using Razorpay
+// Api to make payment of order using Razorpay
 
 const paymentRazorpay = async (req,res) => {
 
     try {
 
         const { appointmentId } = req.body
-        const appointmentData = await appointmentModel.findById(appointmentId)
+        const orderData = await orderModel.findById(appointmentId)
     
-        if (!appointmentData || appointmentData.cancelled) {
-            return res.json({success:false,message:"Appointment Cancelled or not found"})
+        if (!orderData || orderData.cancelled) {
+            return res.json({success:false,message:"Order Cancelled or not found"})
         }
     
         // creating options for razorpay payment 
         const options = {
-            amount: appointmentData.amount * 100,
+            amount: orderData.amount * 100,
             currency: process.env.CURRENCY,
             receipt: appointmentId,
         }
@@ -270,7 +289,7 @@ const paymentRazorpay = async (req,res) => {
 
 }
 
-// API to verify payment of rozorpay
+// API to verify payment of razorpay
 const verifyRazorpay = async (req,res) => {
     try {
 
@@ -278,7 +297,7 @@ const verifyRazorpay = async (req,res) => {
         const orderInfo = await razorpayInstance.orders.fetch(razorpay_order_id)
 
         if(orderInfo.status === 'paid') {
-            await appointmentModel.findByIdAndUpdate(orderInfo.receipt,{payment:true})
+            await orderModel.findByIdAndUpdate(orderInfo.receipt,{payment:true})
             res.json({success:true,message:"Payment Successful"})
         } else {
             res.json({success:false,message:"Payment Failed"})
@@ -290,4 +309,113 @@ const verifyRazorpay = async (req,res) => {
     }
 }
 
-export {registerUser, loginUser , getProfile , updateProfile, bookAppointment, listAppointment, cancelAppointment, paymentRazorpay, verifyRazorpay}
+// API for Forgot Password email validation & OTP generation
+const forgotPasswordVerify = async (req, res) => {
+    try {
+        const { email } = req.body
+        if (!email) {
+            return res.json({ success: false, message: "Email is required" })
+        }
+
+        const user = await userModel.findOne({ email })
+        if (!user) {
+            return res.json({ success: false, message: "User does not exist" })
+        }
+
+        // Generate 6-digit OTP
+        const otp = Math.floor(100000 + Math.random() * 900000).toString()
+
+        // Set OTP expiry to 5 minutes
+        const expiry = new Date(Date.now() + 5 * 60 * 1000)
+
+        user.resetOtp = otp
+        user.resetOtpExpire = expiry
+        await user.save()
+
+        // Send OTP to user email
+        await sendOTPEmail(email, otp)
+
+        res.json({ 
+            success: true, 
+            message: "Verification code (OTP) has been sent to your email address."
+        })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to Verify OTP
+const verifyOtp = async (req, res) => {
+    try {
+        const { email, otp } = req.body
+        if (!email || !otp) {
+            return res.json({ success: false, message: "Email and OTP are required" })
+        }
+
+        const user = await userModel.findOne({ email })
+        if (!user) {
+            return res.json({ success: false, message: "User does not exist" })
+        }
+
+        if (user.resetOtp === '' || user.resetOtp !== otp) {
+            return res.json({ success: false, message: "Invalid OTP" })
+        }
+
+        if (new Date() > user.resetOtpExpire) {
+            return res.json({ success: false, message: "OTP has expired" })
+        }
+
+        res.json({ success: true, message: "OTP verified successfully" })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+// API to Reset Password
+const resetPassword = async (req, res) => {
+    try {
+        const { email, otp, newPassword } = req.body
+        if (!email || !otp || !newPassword) {
+            return res.json({ success: false, message: "Missing required fields" })
+        }
+
+        if (newPassword.length < 8) {
+            return res.json({ success: false, message: "Please enter a strong password (minimum 8 characters)" })
+        }
+
+        const user = await userModel.findOne({ email })
+        if (!user) {
+            return res.json({ success: false, message: "User does not exist" })
+        }
+
+        if (user.resetOtp === '' || user.resetOtp !== otp) {
+            return res.json({ success: false, message: "Invalid OTP verification state" })
+        }
+
+        if (new Date() > user.resetOtpExpire) {
+            return res.json({ success: false, message: "OTP has expired" })
+        }
+
+        // Hash the new password
+        const salt = await bcrypt.genSalt(10)
+        const hashedPassword = await bcrypt.hash(newPassword, salt)
+
+        user.password = hashedPassword
+        user.resetOtp = ''
+        user.resetOtpExpire = undefined
+        await user.save()
+
+        res.json({ success: true, message: "Password reset successful. Please login with your new password." })
+
+    } catch (error) {
+        console.log(error)
+        res.json({ success: false, message: error.message })
+    }
+}
+
+export {registerUser, loginUser , getProfile , updateProfile, bookOrder as bookAppointment, listOrders as listAppointment, cancelOrder as cancelAppointment, paymentRazorpay, verifyRazorpay, forgotPasswordVerify, verifyOtp, resetPassword}
+

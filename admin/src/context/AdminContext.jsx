@@ -13,19 +13,41 @@ const AdminContextProvider = (props) => {
 
     const backendUrl = import.meta.env.VITE_BACKEND_URL
 
+    const handleAdminError = (data, error) => {
+        if (data) {
+            toast.error(data.message)
+            if (data.message === "NOt Authorized Login Again" || (data.message && (data.message.includes("jwt") || data.message.includes("token")))) {
+                setAToken('')
+                localStorage.removeItem('aToken')
+            }
+        } else if (error) {
+            toast.error(error.message)
+            if (error.response && (error.response.status === 401 || error.response.status === 403)) {
+                setAToken('')
+                localStorage.removeItem('aToken')
+            }
+        }
+    }
+
     const getAllDoctors = async () => {
 
         try {
             
-            const {data} = await axios.post(backendUrl + '/api/admin/all-doctors', {}, {headers : {aToken}})
+            const {data} = await axios.post(backendUrl + '/api/admin/all-mangoes', {}, {headers : {aToken}})
             if (data.success) {
-                setDoctors(data.doctors)
-                console.log(data.doctors)
+                const normalized = (data.mangoes || data.doctors).map(item => ({
+                    ...item,
+                    fees: item.price !== undefined ? item.price : item.fees,
+                    speciality: item.category || item.speciality,
+                    degree: item.grade || item.degree,
+                    experience: item.weight || item.experience
+                }))
+                setDoctors(normalized)
             } else {
-                toast.error(data.message)
+                handleAdminError(data, null)
             }
         } catch (error) {
-            toast.error(error.message)
+            handleAdminError(null, error)
         }
 
     }
@@ -38,10 +60,10 @@ const AdminContextProvider = (props) => {
                 toast.success(data.message)
                 getAllDoctors()
             } else {
-                toast.error(data.message)
+                handleAdminError(data, null)
             }
         } catch (error) {
-            toast.error(error.message)
+            handleAdminError(null, error)
         }
     }
 
@@ -50,17 +72,16 @@ const AdminContextProvider = (props) => {
 
         try {
 
-            const { data } = await axios.get(backendUrl+'/api/admin/appointments',{headers:{aToken}})
+            const { data } = await axios.get(backendUrl+'/api/admin/orders',{headers:{aToken}})
 
             if (data.success) {
-                setAppointments(data.appointments)
-                console.log(data.appointments)
+                setAppointments(data.orders || data.appointments)
             } else {
-                toast.error(data.message)
+                handleAdminError(data, null)
             }
             
         } catch (error) {
-            toast.error(error.message)
+            handleAdminError(null, error)
         }
 
     }
@@ -69,17 +90,17 @@ const AdminContextProvider = (props) => {
 
         try {
 
-            const {data} = await axios.post(backendUrl+'/api/admin/cancel-appointment',{appointmentId},{headers:{aToken}})
+            const {data} = await axios.post(backendUrl+'/api/admin/cancel-order',{appointmentId},{headers:{aToken}})
 
             if (data.success) {
                 toast.success(data.message)
                 getAllAppointments()
             } else {
-                toast.error(data.message)
+                handleAdminError(data, null)
             }
             
         } catch (error) {
-            toast.error(error.message)
+            handleAdminError(null, error)
         }
     }
 
@@ -90,20 +111,19 @@ const AdminContextProvider = (props) => {
 
             if (data.success) {
                 setDashData(data.dashData)
-                console.log(data.dashData)
             } else {
-                toast.error(data.message)
+                handleAdminError(data, null)
             }
             
         } catch (error) {
-            toast.error(error.message)
+            handleAdminError(null, error)
         }
     }
 
     const value = {
         aToken,setAToken,
         backendUrl,doctors,
-        getAllDoctors ,changeAvailability,
+        getAllDoctors,changeAvailability,
         appointments,setAppointments,
         getAllAppointments,
         cancelAppointment,

@@ -8,6 +8,11 @@
     @apply hidden
 }
 
+html, body {
+    overflow-x: hidden;
+    width: 100%;
+}
+
 *{
     font-family: Outfit;
 }

@@ -1,6 +1,6 @@
 /** @type {import('tailwindcss').Config} */
 export default {
-  // Add './index.html' and the other file extensions like .jsx
+  darkMode: 'class',
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
@@ -8,7 +8,7 @@ export default {
   theme: {
     extend: {
       colors:{
-        'primary':"#5F6FFF"
+        'primary':"#ff9200"
       }
     },
   },

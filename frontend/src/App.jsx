@@ -1,22 +1,23 @@
 import React, { useEffect, useState } from 'react'
-import { Routes,Route } from 'react-router-dom';
+import { Routes,Route, useLocation } from 'react-router-dom';
 import Home from './pages/Home';
-import Doctors from './pages/Doctors';
+import Mangoes from './pages/Mangoes';
 import Login from './pages/Login';
-import About from './pages/about';
+import About from './pages/About';
 import Contact from './pages/Contact';
-import MyAppointments from './pages/MyAppointments';
-import MyProfile from './pages/MyProfile';
-import Appointment from './pages/Appointment';
+import MyOrders from './pages/MyOrders';
+import MyProfile from './pages/Myprofile';
+import ProductDetails from './pages/ProductDetails';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
- import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer, toast } from 'react-toastify';
 import PreLoader from './components/PreLoader';
 
 
 const App = () => {
 
   const [loading, setLoading] = useState(true);
+  const location = useLocation();
 
   useEffect(() => {
     setLoading(true);
@@ -37,14 +38,13 @@ const App = () => {
       <Navbar />
       <Routes>
         <Route path='/' element={<Home />} />
-        <Route path='/doctors' element={<Doctors />} />
-        <Route path='/doctors/:speciality' element={<Doctors />} />
+        <Route path='/mangoes' element={<Mangoes />} />
         <Route path='/login' element={<Login />} />
         <Route path='/about' element={<About />} />
         <Route path='/contact' element={<Contact />} />
         <Route path='/my-profile' element={<MyProfile />} />
-        <Route path='/my-appointments' element={<MyAppointments />} />
-        <Route path='/appointment/:docId' element={<Appointment />} />
+        <Route path='/my-orders' element={<MyOrders />} />
+        <Route path='/product/:mangoId' element={<ProductDetails />} />
       
       </Routes>
       <Footer />

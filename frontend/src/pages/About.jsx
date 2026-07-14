@@ -3,41 +3,45 @@ import { assets } from '../assets/assets';
 
 const About = () => {
   return (
-    <div>
-      
-      <div className='text-center text-2xl pt-10 text-gray-500'>
-        <p>ABOUT <span className='text-gray-700 font-medium'>US</span></p>
+    <div className='py-8 animate-fade-in max-w-5xl mx-auto'>
+      <div className='text-center mb-12'>
+        <h2 className='text-3xl sm:text-4xl font-bold tracking-tight text-stone-800'>About Rajan Farm</h2>
+        <p className='text-stone-500 text-sm sm:text-base mt-2'>The story of premium Gir Kesar mangoes from Talala Gir, Gujarat.</p>
       </div>
 
-      <div className='my-10 flex flex-col md:flex-row gap-12'>
-        <img className='w-full md:max-w-[360px]' src={assets.about_image} alt="image" />
-        <div className='flex flex-col justify-center gap-6 md:w-2/4 text-sm text-gray-600'>
-          <p>Welcome To Prescripto, Your Trusted Partner In Managing Your Healthcare Needs Conveniently And Efficiently.At Prescripto, We Understand The Challenges Individuals Face When It Comes To Scheduling Doctor Appointments And Managing Their Health Records.</p>
-          <p>Prescripto Is Committed To Excellence In Healthcare Technology. We Continuously Strive To Enhance Our Platform, Integrating The Latest Advancements To Improve User Experience And Deliver Superior Service.Whether You're Booking Your First Appointment Or Managing Ongoing Care, Prescripto Is Here To Support You Every Step Of The Way.</p>
-          <b className='text-gray-800'>Our Vision</b>
-          <p>Our Vision At Prescripto Is To Create A Seamless Healthcare Experience For Every User. We Aim To Bridge The Gap Between Patients And Healthcare Providers, Making It Easier For You To Access The Care You Need, When You Need It.</p>
+      <div className='flex flex-col md:flex-row gap-10 items-center bg-white p-6 sm:p-10 border border-stone-200/80 rounded-3xl shadow-sm'>
+        <div className='w-full md:w-1/2'>
+          <img className='w-full rounded-2xl shadow-md object-cover h-[400px]' src={assets.about_image} alt="Rajan Farm Orchards" />
+        </div>
+        <div className='w-full md:w-1/2 flex flex-col gap-5 text-stone-600 text-sm sm:text-base leading-relaxed'>
+          <h3 className='text-2xl font-bold text-stone-800 font-serif-display'>Our Orchard Heritage</h3>
+          <p>
+            Rajan Farm is located in Talala Gir, Gujarat—the capital of the legendary Gir Kesar mangoes. Protected by a Geographical Indication (GI) tag, Talala's distinct soil chemistry and climate result in mangoes of unparalleled aroma, color, and sweetness.
+          </p>
+          <p>
+            For generations, we have practiced natural agriculture, avoiding harmful chemical ripening agents and carbide. We pluck our mangoes only after they reach physiological maturity on the tree, sorting them individually by weight and grade before packing.
+          </p>
+          <p className='font-medium text-stone-800 italic'>
+            "Our mission is simple: to deliver the authentic, unaltered taste of Gir Kesar direct from our family trees to your dining table."
+          </p>
         </div>
       </div>
 
-      <div className='text-xl my-4'>
-        <p>WHY <span className='text-gray-700 font-semibold'>CHOOSE US</span></p>
-      </div>
-
-      <div className='flex flex-col md:flex-row mb-20'>
-        <div className='border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-white transition-all duration-300 text-gray-600 cursor-pointer'>
-          <b>Efficiency:</b>
-          <p>Streamlined appointment scheduling that fits into your busy lifestyle.</p>
+      {/* Trust Badges section */}
+      <div className='mt-16 grid grid-cols-1 sm:grid-cols-3 gap-6 text-center'>
+        <div className='bg-white border border-stone-200/80 p-6 rounded-2xl hover:shadow-md transition-shadow'>
+          <h4 className='font-bold text-primary text-lg mb-2'>100% Tree-Ripened</h4>
+          <p className='text-stone-500 text-sm leading-relaxed'>We do not use artificial carbide or gas. Every single box matures naturally on the branch.</p>
         </div>
-        <div className='border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-white transition-all duration-300 text-gray-600 cursor-pointer'>
-          <b>Conveniece:</b>
-          <p>Access to a network of trusted healthcare professionals in your area.</p>
+        <div className='bg-white border border-stone-200/80 p-6 rounded-2xl hover:shadow-md transition-shadow'>
+          <h4 className='font-bold text-forest text-lg mb-2'>GI Certified Origin</h4>
+          <p className='text-stone-500 text-sm leading-relaxed'>Grown strictly within the official GI-tagged Talala Gir limits, ensuring authentic flavor profiles.</p>
         </div>
-        <div className='border px-10 md:px-16 py-8 sm:py-16 flex flex-col gap-5 text-[15px] hover:bg-primary hover:text-white transition-all duration-300 text-gray-600 cursor-pointer'>
-          <b>Personalization:</b>
-          <p>Tailored recommendations and reminders to help you stay on top of your health.</p>
+        <div className='bg-white border border-stone-200/80 p-6 rounded-2xl hover:shadow-md transition-shadow'>
+          <h4 className='font-bold text-stone-800 text-lg mb-2'>Zero Cold Storage</h4>
+          <p className='text-stone-500 text-sm leading-relaxed'>Harvested only upon order confirmation and shipped instantly to preserve shelf life and taste.</p>
         </div>
       </div>
-
     </div>
   );
 };

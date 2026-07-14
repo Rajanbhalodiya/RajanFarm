@@ -1,27 +1,89 @@
-import React from "react";
+import React, { useEffect, useState } from "react";
+
+const messages = [
+  "Watering the mango orchards...",
+  "Selecting the sweetest Kesars...",
+  "Plucking fresh Alphonso...",
+  "Checking sweetness levels...",
+  "Packing fresh from Rajan Farm...",
+  "Loading sweet goodness..."
+];
 
 function PreLoader() {
+  const [msgIndex, setMsgIndex] = useState(0);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setMsgIndex((prev) => (prev + 1) % messages.length);
+    }, 3000);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
-    <div className="loader">
-      <div className="loading">
+    <div className="loader-container">
+      <div className="mango-wrapper">
+        {/* Glow behind the mango */}
+        <div className="mango-glow"></div>
+
+        {/* Green/Orange spinning progress ring */}
+        <div className="spinner-ring"></div>
+
+        {/* Custom SVG Mango */}
         <svg
-          xmlnsXlink="https://www.w3.org/1999/xlink"
-          xmlns="https://www.w3.org/2000/svg"
-          width="550"
-          height="210"
-          viewBox="0 0 550 210"
+          viewBox="0 0 200 200"
+          className="mango-svg"
+          xmlns="http://www.w3.org/2000/svg"
         >
+          <defs>
+            {/* Mango skin gradient (sweet, blushing Alphonso) */}
+            <linearGradient id="mangoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#FFF59D" /> {/* soft yellow */}
+              <stop offset="35%" stopColor="#FFCA28" /> {/* kesar gold */}
+              <stop offset="70%" stopColor="#FF9800" /> {/* orange */}
+              <stop offset="100%" stopColor="#FF5722" /> {/* blush red */}
+            </linearGradient>
+
+            {/* Mango leaf gradient */}
+            <linearGradient id="leafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stopColor="#a3e635" /> {/* lime green */}
+              <stop offset="100%" stopColor="#15803d" /> {/* forest green */}
+            </linearGradient>
+          </defs>
+
+          {/* Stem (brown branch attachment) */}
           <path
-            d="m0,130.08h44.51c7.08-3.45,11.54-24.65,19.42-24.81s13.23,22.54,21.03,24.81c10.03,2.92,29.69-14.6,39.91-12.4,4.58.98,9.34,12.36,14.02,12.4,3.54.03,7.25-9.31,10.79-9.17,3.24.13,6.17,7.93,9.17,9.17s9.68-1.48,12.4,0c2.4,1.3,3.45,10.3,5.93,9.17,3.23-1.48,2.82-103.01,8.09-103.01,6.96,0,12.35,137.53,16.72,137.53,3.9,0-.09-36.61,8.49-43.69,3.41-2.81,13.69,1.93,17.66,0,7.17-3.49,11.72-24.71,19.69-25.08,8.62-.4,15.39,22.86,23.73,25.08,8.99,2.38,26.51-12.76,35.6-10.79,5.58,1.21,11.46,15.82,17.12,15.1,3.88-.49,4.87-12.59,8.76-12.94,3.01-.28,5.7,7.46,8.49,8.63s9.75-1.43,12.54,0,4.03,9.39,7.01,9.71c4.98.54,2.64-103.55,8.63-103.55,5.16,0,8.8,111.51,12.94,111.64,5.02.16,5.01-15.2,9.3-17.8s15.02,2.06,19.42,0c7.39-3.46,12.74-25.17,20.9-25.08,8.97.09,13.68,25.85,22.38,28.04,9.17,2.31,25.4-15.93,34.79-14.83,4.95.58,11.31,10.3,16.04,11.87h44.51"
-            strokeLinejoin="round"
-            strokeWidth="2"
+            d="M 100 55 C 102 42, 105 32, 112 25"
+            stroke="#78350f"
+            strokeWidth="4.5"
+            strokeLinecap="round"
             fill="none"
-            stroke="#DE6262"
-          ></path>
+          />
+
+          {/* Leaf - sways gently in the breeze */}
+          <g className="mango-leaf">
+            <path
+              d="M 100 53 C 115 40, 142 38, 155 24 C 137 32, 112 48, 100 53 Z"
+              fill="url(#leafGrad)"
+            />
+          </g>
+
+          {/* Mango Body - wobbles gently */}
+          <g className="mango-body">
+            <path
+              d="M 100 55 C 135 50, 168 80, 168 120 C 168 162, 125 188, 95 188 C 60 188, 42 158, 42 120 C 42 82, 65 60, 100 55 Z"
+              fill="url(#mangoGrad)"
+            />
+          </g>
         </svg>
+      </div>
+
+      {/* Dynamic changing loading messages with key trigger to restart CSS animation */}
+      <div key={msgIndex} className="loader-text">
+        {messages[msgIndex]}
       </div>
     </div>
   );
 }
 
 export default PreLoader;
+

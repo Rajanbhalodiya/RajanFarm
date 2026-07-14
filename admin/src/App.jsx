@@ -1,25 +1,20 @@
 import React, { useContext } from 'react'
 import Login from './pages/Login'
-import { ToastContainer, toast } from 'react-toastify';
+import { ToastContainer } from 'react-toastify';
 import { AdminContext } from './context/AdminContext';
 import Navbar from './components/Navbar';
-import Sidebar from './components/sidebar';
-import { Navigate, Route, Router, Routes } from 'react-router-dom';
+import Sidebar from './components/Sidebar';
+import { Navigate, Route, Routes } from 'react-router-dom';
 import Dashboard from './pages/Admin/Dashboard';
-import AllApointments from './pages/Admin/AllApointments';
-import AddDoctor from './pages/Admin/AddDoctor';
-import DoctorsList from './pages/Admin/DoctorsList';
-import { DoctorContext } from './context/DoctorContext';
-import { DoctorDashboard } from './pages/Doctor/DoctorDashboard';
-import { DoctorAppointments } from './pages/Doctor/DoctorAppointments';
-import { DoctorProfile } from './pages/Doctor/DoctorProfile';
+import AllOrders from './pages/Admin/AllOrders';
+import AddMango from './pages/Admin/AddMango';
+import MangoesList from './pages/Admin/MangoesList';
 
 const App = () => {
 
   const {aToken} = useContext(AdminContext)
-  const {dToken} = useContext(DoctorContext)
 
-  return aToken || dToken ? (
+  return aToken ? (
     <div  className='bg-[#F8F9FD]'>
       <ToastContainer />
       <Navbar />
@@ -27,17 +22,12 @@ const App = () => {
         <Sidebar />
         <Routes>
           {/* Admin Routes */}
-          <Route path='/' element={<Navigate to={aToken ? "/admin-dashboard" : ""} />} />
+          <Route path='/' element={<Navigate to="/admin-dashboard" />} />
           <Route path='/admin-dashboard' element={<Dashboard />} />
-          <Route path='/all-appointments' element={<AllApointments />} />
-          <Route path='/add-doctor' element={<AddDoctor />} />
-          <Route path='/doctors-list' element={<DoctorsList />} />
-          {/* Doctor Routes */}
-          <Route path="/" element={<Navigate to={dToken ? "/doctor-dashboard" : ""} />} />
-          <Route path='/doctor-dashboard' element={<DoctorDashboard />} />
-          <Route path='/doctor-appointments' element={<DoctorAppointments />} />
-          <Route path='/doctors-profile' element={<DoctorProfile />} />
-
+          <Route path='/all-orders' element={<AllOrders />} />
+          <Route path='/add-mango' element={<AddMango />} />
+          <Route path='/mangoes-list' element={<MangoesList />} />
+          <Route path='*' element={<Navigate to="/admin-dashboard" />} />
         </Routes>
       </div>
     </div>
@@ -45,7 +35,6 @@ const App = () => {
     <>
       <Login />
       <ToastContainer />
-
     </>
   )
 }

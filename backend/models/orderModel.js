@@ -1,19 +1,20 @@
 import mongoose from "mongoose";
 
-const appointmentSchema = new mongoose.Schema({
+const orderSchema = new mongoose.Schema({
     userId: {type: String, required: true},
-    docId: {type: String, required: true},
+    mangoId: {type: String, required: true},
     slotDate: {type: String, required: true},
     slotTime: {type: String, required: true},
     userData: {type: Object, required: true},
-    docData: {type: Object, required: true},
+    mangoData: {type: Object, required: true},
     amount: {type: Number, required: true},
     date: {type: Number, required: true},
     cancelled: {type: Boolean, default: false},
     payment: {type: Boolean, default: false},
+    paymentMethod: {type: String, default: 'Online'},
     isCompleted: {type: Boolean, default: false}
 })
 
-const appointmentModel = mongoose.models.appointment || mongoose.model('appointment',appointmentSchema)
+const orderModel = mongoose.models.order || mongoose.model('order', orderSchema)
 
-export default appointmentModel
+export default orderModel

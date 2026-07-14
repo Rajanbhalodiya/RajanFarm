@@ -1,18 +1,17 @@
 import express from 'express'
-import { addDoctor,allDoctors,loginAdmin, appointmentsAdmin, appointmentCancel, adminDashboard } from '../controllers/adminController.js'
+import { addMango, allMangoes, loginAdmin, ordersAdmin, orderCancel, adminDashboard } from '../controllers/adminController.js'
 import upload from '../middlewares/multer.js'
 import authAdmin from '../middlewares/authAdmin.js'
-import { changeAvailability } from '../controllers/doctorController.js'
+import { changeAvailability } from '../controllers/mangoController.js'
 
 const adminRouter = express.Router()
 
-adminRouter.post('/add-doctor',authAdmin,upload.single('image'),addDoctor)
-adminRouter.post('/login',loginAdmin)
-adminRouter.post('/all-doctors',authAdmin,allDoctors)
-adminRouter.post('/change-availability',authAdmin,changeAvailability)
-adminRouter.get('/appointments',authAdmin,appointmentsAdmin)
-adminRouter.post('/cancel-appointment',authAdmin,appointmentCancel)
-adminRouter.get('/dashboard',authAdmin,adminDashboard)
-
+adminRouter.post('/add-mango', authAdmin, upload.single('image'), addMango)
+adminRouter.post('/login', loginAdmin)
+adminRouter.post('/all-mangoes', authAdmin, allMangoes)
+adminRouter.post('/change-availability', authAdmin, changeAvailability)
+adminRouter.get('/orders', authAdmin, ordersAdmin)
+adminRouter.post('/cancel-order', authAdmin, orderCancel)
+adminRouter.get('/dashboard', authAdmin, adminDashboard)
 
 export default adminRouter

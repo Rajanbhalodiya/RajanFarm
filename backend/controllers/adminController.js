@@ -1,35 +1,31 @@
 import validator from "validator"
 import bcrypt from 'bcrypt'
 import { v2 as cloudinary } from "cloudinary"
-import doctorModel from "../models/doctorModel.js"
+import mangoModel from "../models/mangoModel.js"
 import jwt from 'jsonwebtoken'
-import appointmentModel from "../models/appointmentModel.js"
+import orderModel from "../models/orderModel.js"
 import userModel from "../models/userModel.js"
+import { sendOrderCancellationEmail } from "../config/nodemailer.js"
 
-// API for adding doctor
-const addDoctor = async (req,res) => {
+// API for adding mango variety
+const addMango = async (req,res) => {
 
     try {
 
-        const { name, email, password, speciality, degree, experience, about, fees, address } = req.body
+        const { name, category, grade, weight, about, price } = req.body
         const imageFile = req.file
 
-        // chacking for all data to add doctor
-        if (!name || !email || !password || !speciality || !degree || !experience || !about || !fees || !address) {
+        // checking for all data to add mango
+        if (!name || !category || !grade || !weight || !about || !price || !imageFile) {
             return res.json({success:false,message:"Missing Details"})
         }
 
-        // validating email format
-        if (!validator.isEmail(email)) {
-            return res.json({success:false,message:"Please enter a valid email"})
-        }
+        // Default values for fields no longer required in form
+        const email = req.body.email || `mango-${Date.now()}@rajanfarm.com`
+        const password = req.body.password || "rajanfarm12345"
+        const address = req.body.address || JSON.stringify({line1: "Talala Gir Foothills", line2: "Gujarat, India"})
 
-        //validating strong password
-        if (password.length < 8) {
-            return res.json({success:false,message:"Please enter strong password"})
-        }
-
-        // hashing doctor password
+        // hashing password
         const salt = await bcrypt.genSalt(10)
         const hashedPassword = await bcrypt.hash(password, salt)
 
@@ -37,24 +33,24 @@ const addDoctor = async (req,res) => {
         const imageUpload = await cloudinary.uploader.upload(imageFile.path, {resource_type:"image"})
         const imageUrl = imageUpload.secure_url
         
-        const doctorData = {
+        const mangoData = {
             name,
             email,
             image:imageUrl,
             password:hashedPassword,
-            speciality,
-            degree,
-            experience,
+            category,
+            grade,
+            weight,
             about,
-            fees,
+            price: Number(price),
             address:JSON.parse(address),
             date:Date.now()
         }
 
-        const newDoctor = new doctorModel(doctorData)
-        await newDoctor.save()
+        const newMango = new mangoModel(mangoData)
+        await newMango.save()
 
-        res.json({success:true,message:"Doctor Added"})
+        res.json({success:true,message:"Mango Product Added"})
 
     } catch (error) {
         console.log(error)
@@ -84,27 +80,25 @@ const loginAdmin = async (req,res) => {
 }
 
 
-// API to get all doctors list for admin panel
-
-
-const allDoctors = async (req, res) => {
+// API to get all mangoes list for admin panel
+const allMangoes = async (req, res) => {
   try {
-    const doctors = await doctorModel.find({}).select('-password')  // fetch doctors
-    res.json({ success: true, doctors })  // ✅ return doctors properly
+    const mangoes = await mangoModel.find({}).select('-password')
+    res.json({ success: true, mangoes, doctors: mangoes }) 
   } catch (error) {
     console.log(error)
-    res.json({ success: false, message: error.message })  // ✅ handle error
+    res.json({ success: false, message: error.message })
   }
 }
 
 
-// API to get all doctors list for admin panel
-const appointmentsAdmin = async (req,res) => {
+// API to get all orders list for admin panel
+const ordersAdmin = async (req,res) => {
 
     try {
 
-        const appointments = await appointmentModel.find({})
-        res.json({success:true,appointments})
+        const orders = await orderModel.find({})
+        res.json({success:true, orders, appointments: orders})
         
     } catch (error) {
         console.log(error)
@@ -112,29 +106,49 @@ const appointmentsAdmin = async (req,res) => {
     }
 }
 
-// API for appointments cancellation
-const appointmentCancel = async (req,res) => {
+// API for orders cancellation
+const orderCancel = async (req,res) => {
     try {
 
-        const { appointmentId } = req.body
+        const { appointmentId } = req.body // appointmentId maps to order ID
 
-        const appointmentData = await appointmentModel.findById(appointmentId)
+        const orderData = await orderModel.findById(appointmentId)
 
-        await appointmentModel.findByIdAndUpdate(appointmentId,{cancelled:true})
+        await orderModel.findByIdAndUpdate(appointmentId,{cancelled:true})
 
-        // releasing doctor slot
+        // releasing delivery slot
+        const {mangoId, slotDate, slotTime} = orderData
 
-        const {docId, slotDate, slotTime} = appointmentData
+        const mangoData = await mangoModel.findById(mangoId)
 
-        const doctorData = await doctorModel.findById(docId)
-
-        let slots_booked = doctorData.slots_booked
+        let slots_booked = mangoData.slots_booked
 
         slots_booked[slotDate] = slots_booked[slotDate].filter(e => e !== slotTime)
 
-        await doctorModel.findByIdAndUpdate(docId,{slots_booked})
+        await mangoModel.findByIdAndUpdate(mangoId,{slots_booked})
 
-        res.json({success:true,message:'Appointment Cancelled'})
+        // Send order cancellation email asynchronously
+        const isOnlinePayment = orderData.payment === true || orderData.paymentMethod === 'Online';
+        let refundDate = '';
+        if (isOnlinePayment) {
+            // Mentioning refund date 7 days from cancellation
+            refundDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toLocaleDateString('en-IN', {
+                day: 'numeric',
+                month: 'long',
+                year: 'numeric'
+            });
+        }
+
+        sendOrderCancellationEmail(orderData.userData.email, {
+            userName: orderData.userData.name,
+            orderId: orderData._id,
+            productName: orderData.mangoData.name,
+            amount: orderData.amount,
+            isRefundable: isOnlinePayment,
+            refundDate: refundDate
+        }).catch(err => console.log('Error sending cancellation email:', err.message));
+
+        res.json({success:true,message:'Order Cancelled'})
         
     } catch (error) {
         console.log(error);
@@ -142,20 +156,24 @@ const appointmentCancel = async (req,res) => {
     }
 }
 
-//API to get deshboard data for admin panel
+//API to get dashboard data for admin panel
 const adminDashboard = async (req,res) => {
 
     try {
 
-        const doctors = await doctorModel.find({})
+        const mangoes = await mangoModel.find({})
         const users = await userModel.find({})
-        const appointments = await appointmentModel.find({})
+        const orders = await orderModel.find({})
 
         const dashData = {
-            doctors: doctors.length,
-            appointments: appointments.length,
-            patients: users.length,
-            latestAppointments: appointments.reverse().slice(0,5)
+            mangoes: mangoes.length,
+            doctors: mangoes.length, // legacy compat
+            orders: orders.length,
+            appointments: orders.length, // legacy compat
+            customers: users.length,
+            patients: users.length, // legacy compat
+            latestOrders: orders.reverse().slice(0,5),
+            latestAppointments: orders.slice(0,5) // legacy compat
         }
 
         res.json({success:true,dashData})
@@ -166,4 +184,4 @@ const adminDashboard = async (req,res) => {
     }
 }
 
-export {addDoctor,loginAdmin,allDoctors, appointmentsAdmin, appointmentCancel, adminDashboard}
+export {addMango,loginAdmin,allMangoes, ordersAdmin, orderCancel, adminDashboard}
